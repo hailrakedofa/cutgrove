@@ -1,0 +1,7 @@
+part,width,height,quantity,rotation
+Side panel,510,280,2,fixed
+Shelf,474,275,3,rotate
+Base,520,270,1,rotate
+Back rail,474,85,2,fixed
+Toe kick,480,95,1,fixed
+Dividers,267,235,2,rotate
