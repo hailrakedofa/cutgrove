@@ -17,7 +17,7 @@ function say(s,bad=false){
 function measurement(p){return mm(p.w)+' × '+mm(p.h)+' mm';}
 function direction(c){return c.axis==='x'?'Vertical':'Horizontal';}
 function mmxy(stock){return mm(stock.width)+' × '+mm(stock.height)+' mm';}
-function makeSvg(plan,sheet,step=null,compact=false){
+function makeSvg(plan,sheet,step=null,compact=false,prefix=''){
   const st=plan.stock;
   const largest=Math.max(st.width,st.height);
   const m=Math.max(2,Math.round(largest*.04));
@@ -29,18 +29,18 @@ function makeSvg(plan,sheet,step=null,compact=false){
   const line=(x1,y1,x2,y2,attrs)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+attrs+'/>';
   const text=(x,y,s,attrs='')=>'<text x="'+x+'" y="'+y+'" '+attrs+'>'+escapeText(s)+'</text>';
   const dark='#21372c', thin=Math.max(1,m*.04), thick=Math.max(1,m*.10);
-  const size=mmxy(st);
-  let a='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="map-title" width="'+mm(xW)+'mm" height="'+mm(yH)+'mm" viewBox="'+[-mX,-mY,xW,yH].join(' ')+'"><title id="map-title">Sheet '+sheet.number+', '+size+', '+sheet.parts.length+' parts</title>';
-  a+='<defs><pattern id="ref-grid" width="'+m+'" height="'+m+'" patternUnits="userSpaceOnUse">'+line(0,0,m,0,'stroke="#cfd4c8" stroke-width="'+thin+'"')+line(0,0,0,m,'stroke="#cfd4c8" stroke-width="'+thin+'"')+'</pattern><pattern id="waste-grid" width="'+Math.max(2,Math.round(m/3))+'" height="'+Math.max(2,Math.round(m/3))+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'+line(0,0,0,m,'stroke="#a6afa1" stroke-width="'+thin+'"')+'</pattern></defs>';
-  a+=sector(rect(-mX,-mY,xW,yH),'fill="#edeede" rx="'+m/4+'"')+sector(rect(-mX,-mY,xW,yH),'fill="url(#ref-grid)" rx="'+m/4+'"');
+  const size=mmxy(st), titleId=prefix+'map-title', gridId=prefix+'ref-grid', wasteId=prefix+'waste-grid';
+  let a='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="'+titleId+'" width="'+mm(xW)+'mm" height="'+mm(yH)+'mm" viewBox="'+[-mX,-mY,xW,yH].join(' ')+'"><title id="'+titleId+'">Sheet '+sheet.number+', '+size+', '+sheet.parts.length+' parts</title>';
+  a+='<defs><pattern id="'+gridId+'" width="'+m+'" height="'+m+'" patternUnits="userSpaceOnUse">'+line(0,0,m,0,'stroke="#cfd4c8" stroke-width="'+thin+'"')+line(0,0,0,m,'stroke="#cfd4c8" stroke-width="'+thin+'"')+'</pattern><pattern id="'+wasteId+'" width="'+Math.max(2,Math.round(m/3))+'" height="'+Math.max(2,Math.round(m/3))+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'+line(0,0,0,m,'stroke="#a6afa1" stroke-width="'+thin+'"')+'</pattern></defs>';
+  a+=sector(rect(-mX,-mY,xW,yH),'fill="#edeede" rx="'+m/4+'"')+sector(rect(-mX,-mY,xW,yH),'fill="url(#'+gridId+')" rx="'+m/4+'"');
   a+=sector(rect(0,0,st.width,st.height),'fill="#59665c" stroke="'+dark+'" stroke-width="'+thin+'"');
   const frame=rect(st.margin,st.margin,st.uw,st.uh);
   a+=sector(frame,'fill="#f7f5e9"');
-  for(const s of sheet.scrap) a+=sector(s,'fill="url(#waste-grid)"');
+  for(const s of sheet.scrap) a+=sector(s,'fill="url(#'+wasteId+')"');
   for(const p of sheet.parts){
     const px=Math.min(f*.65,p.w*.07), py=Math.min(f*.65,p.h*.13);
-    const pf=Math.min(f,(p.w-2*px)/Math.max(1,p.label.length)*1.62,(p.h-2*py)*.47);
-    const content=(p.rotated?'↻ ':'')+p.label;
+    const pf=Math.min(f,(p.w-2*px)/Math.max(1,(prefix?p.uid:p.label).length)*1.62,(p.h-2*py)*.47);
+    const content=(p.rotated?'↻ ':'')+(prefix?p.uid:p.label);
     a+='<g>'+sector(p,'fill="'+palette[p.color]+'" stroke="'+dark+'" stroke-width="'+thin+'"')+'<title>'+escapeText(p.uid+', '+measurement(p)+(p.rotated?', rotated':'')+', section '+p.section)+'</title>';
     if(pf>=f*.55){
       a+=text(p.x+px,p.y+py+pf,content,'fill="'+dark+'" font-family="system-ui, sans-serif" font-weight="720" font-size="'+pf+'"');
@@ -65,12 +65,46 @@ function makeSvg(plan,sheet,step=null,compact=false){
   a+='</svg>';
   return a;
 }
+function packetTable(caption,headings,rows){
+  const element=(tag,s,attrs='')=>'<'+tag+attrs+'>'+escapeText(s)+'</'+tag+'>';
+  return '<table>'+element('caption',caption)+'<thead><tr>'+headings.map(h=>element('th',h,' scope="col"')).join('')+'</tr></thead><tbody>'+
+    rows.map(row=>'<tr>'+row.map(cell=>element('td',cell)).join('')+'</tr>').join('')+'</tbody></table>';
+}
+function preparePrintPacket(){
+  const plan=current, packet=byId('print-packet');
+  if(dirty||!plan){
+    packet.innerHTML='<h1 id="packet-title">Cutgrove · No current plan</h1><p>Choose Plan cuts with valid inputs before printing.</p>';
+    return;
+  }
+  const {stock,sheets,unplaced}=plan;
+  const count=sheets.reduce((n,s)=>n+s.cuts.length,0);
+  packet.innerHTML='<header class="packet-overview"><p class="packet-kicker">WORKSHOP REFERENCE</p><h1 id="packet-title">Cutgrove · Cut packet</h1>'+
+    '<p class="packet-totals">'+sheets.length+' '+(sheets.length===1?'sheet':'sheets')+' / '+plan.placed+' of '+plan.total+' parts placed / '+count+' straight '+(count===1?'cut':'cuts')+
+    (unplaced.length?' / '+unplaced.length+' unplaced':'')+'</p>'+
+    '<p>Stock '+mmxy(stock)+' · Usable frame '+measurement({w:stock.uw,h:stock.uh})+' · Kerf '+mm(stock.kerf)+' mm · Margin '+mm(stock.margin)+' mm per edge.</p>'+
+    '<p>Measure each offset from the named parent section, not the raw sheet. Start at the usable frame; edge trim is not included. Where two sections remain, the first is on the left for a vertical cut or on top for a horizontal cut. Diagrams are not to scale; verify measurements against your stock.</p></header>'+
+    sheets.map((sheet,i)=>{
+      const steps=sheet.cuts.map(c=>[
+        String(c.step).padStart(2,'0'),c.section+' · '+measurement(c.rect),
+        direction(c)+' · '+mm(c.offset)+' mm from '+(c.axis==='x'?'left':'top'),
+        c.second?c.first+' / '+c.second:c.first
+      ]);
+      return '<section class="packet-sheet'+(i?' packet-break':'')+'"><header class="packet-sheet-head"><h2>Sheet '+sheet.number+' of '+sheets.length+'</h2>'+
+        '<p>Stock '+mmxy(stock)+' · Kerf '+mm(stock.kerf)+' mm · Margin '+mm(stock.margin)+' mm per edge · '+sheet.parts.length+' '+(sheet.parts.length===1?'part':'parts')+' · '+steps.length+' '+(steps.length===1?'cut':'cuts')+'</p></header>'+
+        '<div class="packet-map">'+makeSvg(plan,sheet,null,false,'packet-'+sheet.number+'-')+'</div>'+
+        (steps.length?packetTable('Cut sequence',['Step','Parent section','Offset from parent edge','Sections after cut'],steps):'<p>No cuts within the usable frame are needed.</p>')+
+        packetTable('Parts on this sheet',['Part','Finished size','Orientation','Section'],sheet.parts.map(p=>[p.uid,measurement(p),p.rotated?'Rotated 90°':'As entered',p.section]))+'</section>';
+    }).join('')+
+    (unplaced.length?'<section class="packet-unplaced'+(sheets.length?' packet-break':'')+'"><header class="packet-sheet-head"><h2>Unplaced parts</h2>'+
+      '<p>These parts have no cut instructions. Check the stock size, kerf and allowed orientation.</p></header>'+
+      packetTable('Unplaced checklist',['Part','Requested size','Rotation allowed'],unplaced.map(p=>[p.uid,measurement({w:p.width,h:p.height}),p.rotate?'Yes':'No']))+'</section>':'');
+}
 function showSheet(keepFocus=''){
   const plan=current,sheet=plan.sheets[sheetIndex];
   const nav=byId('sheet-nav'), map=byId('diagram'), cuts=byId('cuts'), legend=byId('part-legend');
   nav.replaceChildren();cuts.replaceChildren();legend.replaceChildren();
   byId('part-detail').hidden=!sheet;
-  byId('save-svg').disabled=!sheet || dirty;byId('save-cuts').disabled=!plan.sheets.length || dirty;byId('save-parts').disabled=dirty;
+  byId('save-svg').disabled=!sheet || dirty;byId('save-cuts').disabled=!plan.sheets.length || dirty;byId('save-parts').disabled=dirty;byId('print-plan').disabled=dirty;
   byId('reset-cut').hidden=!picked;
   if(!sheet){
     map.innerHTML='<p class="empty">No parts fit the usable sheet.</p>';
@@ -147,7 +181,7 @@ byId('demo').addEventListener('click',demo);
 byId('setup').addEventListener('submit',e=>{e.preventDefault();updatePlan(false);});
 byId('setup').addEventListener('input',()=>{
   dirty=true;byId('plan-chip').textContent='PREVIOUS PLAN';byId('jump').hidden=true;
-  for(const x of ['save-svg','save-cuts','save-parts']) byId(x).disabled=true;
+  for(const x of ['save-svg','save-cuts','save-parts','print-plan']) byId(x).disabled=true;
   say('Inputs changed. Choose Plan cuts to refresh the map.');
 });
 byId('reset-cut').addEventListener('click',()=>{const was=picked;picked=0;showSheet(safeId('cut-',was));});
@@ -157,4 +191,11 @@ byId('save-svg').addEventListener('click',()=>{
 });
 byId('save-cuts').addEventListener('click',()=>{if(!dirty&&current)download('cutgrove-sequence.csv',cutsCsv(current),'text/csv;charset=utf-8');});
 byId('save-parts').addEventListener('click',()=>{if(!dirty&&current)download('cutgrove-parts.csv',partsCsv(current),'text/csv;charset=utf-8');});
+window.addEventListener('beforeprint',preparePrintPacket);
+window.addEventListener('afterprint',()=>byId('print-packet').replaceChildren());
+byId('print-plan').addEventListener('click',()=>{
+  if(dirty||!current)return;
+  preparePrintPacket();
+  window.print();
+});
 demo();

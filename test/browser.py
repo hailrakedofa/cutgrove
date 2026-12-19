@@ -42,7 +42,7 @@ def capture(page, name):
 with TemporaryDirectory() as tmp,sync_playwright() as pw:
     target=Path(tmp)/"Cutgrove.html"
     shutil.copyfile(artifact,target)
-    browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"),args=["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--single-process"])
+    browser=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"),args=["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"])
     ctx=browser.new_context(offline=True,viewport={"width":1360,"height":980},accept_downloads=True)
     traffic=[];errors=[]
     ctx.on("request",lambda req:traffic.append(req.url))

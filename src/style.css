@@ -87,3 +87,34 @@ summary{font-weight:680;padding:3px 0}
 @media(max-width:660px){.jump:not([hidden]){display:inline-flex;min-height:32px;align-items:center}}
 @media(max-width:425px){.topdetail{white-space:nowrap;text-align:right}.top-extra{display:none}}
 @media(max-width:370px){.wrap{width:calc(100% - 24px)}.stat{padding-inline:7px}.stat-label{font-size:10px}}
+
+.exports .print-plan{background:#e3eddf;border-color:#54735c;color:#1c342a}
+.exports .print-plan:hover:not(:disabled){background:#d4e2d0}
+.exports .print-plan:disabled{opacity:.55;cursor:default}
+#print-packet{display:none}
+@page{margin:12mm}
+@media print{
+ body{background:#fff;color:#171e19}
+ body>.top,body>main{display:none!important}
+ #print-packet{display:block;font:9.5pt/1.34 system-ui,sans-serif;overflow-wrap:anywhere}
+ #print-packet h1,#print-packet h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:0}
+ #print-packet h1{margin:1.2mm 0 2mm;font-size:23pt}
+ #print-packet h2{font-size:17pt}
+ #print-packet p{margin:1.3mm 0}
+ .packet-overview{border-bottom:1px solid #829083;padding-bottom:2mm;margin-bottom:4mm;break-inside:avoid;break-after:avoid}
+ .packet-kicker{font-weight:750;letter-spacing:.13em;font-size:8pt}
+ .packet-totals{font-weight:720}
+ .packet-sheet-head{border-top:2px solid #526b53;padding-top:2mm;break-inside:avoid;break-after:avoid}
+ .packet-break{break-before:page}
+ .packet-map{margin:2.5mm 0 3.5mm;break-inside:avoid}
+ .packet-map svg{display:block;width:100%;height:auto;max-height:65mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #print-packet table{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 3mm}
+ #print-packet caption{text-align:left;font-weight:750;font-size:10pt;margin:0 0 1mm;break-after:avoid}
+ #print-packet thead{display:table-header-group}
+ #print-packet th,#print-packet td{text-align:left;font-size:8.5pt;line-height:1.23;vertical-align:top;padding:1.05mm 1.3mm;border:1px solid #bac4b9}
+ #print-packet th{font-weight:750;background:#eaf0e8}
+ #print-packet tr{break-inside:avoid}
+ .packet-sheet table:first-of-type th:first-child{width:12%}
+ .packet-sheet table:first-of-type th:nth-child(3){width:35%}
+ .packet-sheet table:last-of-type th:first-child,.packet-unplaced th:first-child{width:36%}
+}

@@ -8,13 +8,17 @@
 
 1. Open [Cutgrove.html](Cutgrove.html) on GitHub and click **Download raw file**.
 2. Open the downloaded file in your browser. No installation, sign-in, or internet is needed.
-3. Enter sheet width, height, kerf, and uniform edge margin in millimetres. Paste a list of parts and choose **Plan cuts**. Select a sheet or a numbered cut to inspect it, then download **Sheet SVG**, **Cut sequence CSV**, or **Part list CSV**.
+3. Enter sheet width, height, kerf, and uniform edge margin in millimetres. Paste a list of parts and choose **Plan cuts**. Select a sheet or a numbered cut to inspect it, then download **Sheet SVG**, **Cut sequence CSV**, **Part list CSV**, or **Print cut packet**.
 
 ## Try the workshop demo
 
 The preloaded [bench-cabinet list](examples/bench-cabinet.csv) puts **11 pieces on two 1,200 × 600 mm sheets**. An 8 mm margin on each edge leaves a 1,184 × 584 mm usable frame. With a 3.2 mm kerf, the pieces cover **77.3% of the usable area** across the two sheets; the plan calls for **21 cuts** inside those frames. Select cut **01** on Sheet 1 to see the 270 mm vertical cut. Section `S1A` is the left piece; `S1B` begins after the 3.2 mm of material removed by the cut.
 
 The cut CSV includes sheet, step, parent-section dimensions, offset and child section IDs. The part CSV matches each piece to its final section and lists any unplaced pieces. The SVG is a reference drawing for the selected sheet, not a CNC toolpath.
+
+## Take the plan to the workshop
+
+Choose **Print cut packet** to print or save a single PDF containing **every sheet**, not just the open diagram. Each sheet begins on a new page with its drawing, numbered cuts, parent sections and finished part sizes; longer tables flow onto continuation pages. The workshop demo gives two sheet pages with all 21 cuts. Unplaced parts get a separate checklist with no cut instructions, even when nothing fits. If you change an input, choose **Plan cuts** again before printing. The printable diagrams are schematic, not cutting templates. Read the millimetre measurements rather than measuring the paper.
 
 ## Enter your own parts
 
@@ -49,5 +53,7 @@ node --test test/core.test.mjs
 The build uses no npm dependencies and produces a single HTML file. Integer hundredths of a millimetre preserve exact placement and kerf calculations. The application uses a hashed inline script and makes no network requests or persistent storage writes.
 
 For the optional browser suite, install Python Playwright and Chromium, then run `python test/browser.py`. Set `CHROMIUM` to an existing Chromium executable if needed and set `AXE_JS` to a local axe-core script for the accessibility checks. The suite opens a fresh copy of the shipped artifact from an empty directory with network access disabled.
+
+With Python Playwright, Chromium and pypdf available, run the print-specific suite with `python test/print.py`. It checks A4 and Letter PDF text, split tables, no-fit and exact-fit cases, and stale inputs from a local copy of the standalone HTML.
 
 **Share blurb:** Cutgrove turns a plywood cutting list into an offline, kerf-aware sheet diagram and numbered straight-cut sequence. Download a single HTML file and test the cabinet demo.
