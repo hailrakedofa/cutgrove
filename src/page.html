@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{HASH}}'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="An offline guillotine cut-list optimizer for plywood, MDF, and rectangular sheet stock. Plan blade kerf, margins, rotation and the order of cuts.">
+<title>Cutgrove · Sheet Cut Planner</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<header class="top"><div class="wrap headrow"><div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#e8bc74"/><path d="M8 9h20v18H8zM20 9v18M8 18h12" fill="none" stroke="#1d322b" stroke-width="2"/><path d="M23 24h2m-2-3h2" stroke="#1d322b" stroke-width="1.2"/></svg><strong>Cutgrove</strong></div><span class="topdetail"><i></i> Offline<span class="top-extra"> planning bench <span class="divider">/</span> Millimetres</span></span></div></header>
+<main class="wrap">
+<section class="hero">
+ <div><p class="eyebrow"><span>01</span> MATERIAL LAYOUT</p><h1>Plan the sheet.<br>Know the cut.</h1></div>
+ <div class="intro"><p>Turn a parts list into a cut diagram and an ordered plan for a straight-cut saw.</p><button type="button" id="demo" class="light">Load workshop demo <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+</section>
+<div class="layout">
+<section class="card inputs" aria-labelledby="build-title">
+ <header class="panelhead"><p class="eyebrow"><span>01</span> INPUTS</p><h2 id="build-title">Build your cut list</h2></header>
+ <form id="setup" novalidate>
+  <fieldset><legend>Sheet stock</legend>
+  <div class="fields">
+   <label>Width <span>mm</span><input id="width" inputmode="decimal" value="1200"></label>
+   <label>Height <span>mm</span><input id="height" inputmode="decimal" value="600"></label>
+   <label>Blade kerf <span>mm</span><input id="kerf" inputmode="decimal" value="3.2"></label>
+   <label>Edge margin <span>mm</span><input id="margin" inputmode="decimal" value="8"></label>
+  </div><p class="small">Kerf is the width of material removed by the blade. Margin reserves space on all four edges.</p>
+  </fieldset>
+  <div class="part-input">
+  <label for="parts">Parts list</label>
+  <p id="parts-help" class="small">One row per part type: name, width, height, quantity, rotate or fixed. Commas or tabs accepted.</p>
+  <textarea id="parts" rows="7" spellcheck="false" aria-describedby="parts-help"></textarea>
+  <p class="small example"><code>Side, 340, 290, 2, fixed</code><br><b>Fixed</b> keeps the entered width and height.</p>
+  </div>
+  <button class="primary" type="submit">Plan cuts <span aria-hidden="true">→</span></button>
+  <p id="form-status" role="status" class="form-status"></p>
+  <a class="jump" id="jump" href="#layout-title" hidden>View sheet layout ↓</a>
+ </form>
+</section>
+<section class="card result" aria-labelledby="layout-title">
+ <header class="panelhead resulthead"><div><p class="eyebrow"><span>02</span> CUT MAP</p><h2 id="layout-title">Sheet layout</h2></div><span id="plan-chip" class="pill">WORKSHOP DEMO</span></header>
+ <div id="summary" class="stats" aria-label="Plan summary"></div>
+ <p id="notice" hidden></p>
+ <nav id="sheet-nav" aria-label="Sheet selection"></nav>
+ <div id="diagram" class="diagram"></div>
+ <div id="map-meta" class="mapmeta"></div>
+ <div class="inspector">
+  <div class="inspector-head"><div><h3>Cut sequence</h3><p id="sequence-note" class="small"></p></div><button type="button" class="outline" id="reset-cut" hidden>Clear highlight</button></div>
+  <div id="cuts"></div>
+  <details id="part-detail"><summary>Parts on this sheet</summary><ul id="part-legend"></ul></details>
+ </div>
+ <footer id="exports" class="exports"><button type="button" class="outline" id="save-svg">Sheet SVG <span aria-hidden="true">↓</span></button><button type="button" class="outline" id="save-cuts">Cut sequence CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline" id="save-parts">Part list CSV <span aria-hidden="true">↓</span></button></footer>
+</section>
+</div>
+<footer class="bottom"><strong>Measure against your stock before cutting.</strong> Plans use full straight cuts through each section. Machine clearance, stock defects, clamping and safe operation are not modeled. Layouts are heuristic, not guaranteed optimal.</footer>
+</main>
+<script>{{JS}}</script>
+</body>
+</html>

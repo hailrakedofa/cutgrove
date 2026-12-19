@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HbXKe7uDF7SgY+0zgWn+uant4S+K5/Js9tlQjWnJt34='; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="An offline guillotine cut-list optimizer for plywood, MDF, and rectangular sheet stock. Plan blade kerf, margins, rotation and the order of cuts.">
+<title>Cutgrove · Sheet Cut Planner</title>
+<style>:root{color-scheme:light;--ink:#263831;--muted:#506057;--green:#1c342a;--paper:#f3efe5;--card:#fdfbf6;--line:#d9d8ca;--accent:#e8bc74;--bright:#fcf4df;--focus:#046d56;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button{min-height:42px}
+.wrap{width:min(1310px,calc(100% - 72px));margin-inline:auto}
+.top{background:var(--green);color:var(--bright);border-bottom:3px solid #be9156}
+.headrow{height:68px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{display:flex;align-items:center;gap:10px;font-size:25px;letter-spacing:-.05em}
+.topdetail{color:#e4e9db;font-size:13px;white-space:nowrap}
+.topdetail i,.key{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px}
+.divider{margin:0 9px;color:#c1cabd}
+.hero{padding:35px 0 25px;display:flex;align-items:end;justify-content:space-between;gap:28px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:600}
+h1{font-size:clamp(44px,6vw,79px);letter-spacing:-.071em;line-height:.94;margin-top:13px}
+h2{font-size:31px;line-height:1.06;letter-spacing:-.045em}
+h3{font-size:24px;line-height:1.15;letter-spacing:-.035em}
+.eyebrow,.pill,.stat-label{font:700 11px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.13em}
+.eyebrow{color:#496056;margin-bottom:8px}
+.eyebrow span{color:#795329;margin-right:5px}
+.intro{max-width:378px;font-size:17px;color:var(--muted);padding-bottom:3px}
+.light,.outline,.primary,.sheet-button,.cutbutton{border-radius:7px;display:inline-flex;align-items:center;justify-content:space-between;gap:9px;font-weight:680}
+.light{margin-top:13px;padding:6px 12px;background:#fffbef;border:1px solid #b6b8a8}
+.layout{display:grid;grid-template-columns:minmax(270px,326px) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid #cccdbd;border-radius:15px;overflow:hidden}
+.panelhead{padding:19px 22px 15px;border-bottom:1px solid var(--line);background:#f7f4e9}
+.resulthead{display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap}
+.pill{padding:7px 8px;border:1px solid #9aa894;background:#edf2e6;border-radius:6px;color:#375047;letter-spacing:.055em}
+form{padding:18px 21px 15px}
+fieldset{margin:0;padding:0 0 14px;border:0;min-width:0}
+legend,label{font-weight:680}
+legend{padding:0;margin-bottom:9px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}
+.fields label{font-size:12px}
+.fields label span{color:var(--muted);font-size:11px;font-weight:500;float:right}
+input,textarea{width:100%;border:1px solid #a9ae9e;border-radius:6px;background:white;padding:8px 9px}
+input{min-height:42px;margin-top:3px;font-variant-numeric:tabular-nums}
+textarea{font:13px/1.45 ui-monospace,Consolas,monospace;resize:vertical;min-height:99px;overflow-wrap:normal;white-space:pre}
+.small{font-size:12px;color:var(--muted)}
+fieldset .small,.example{margin-top:8px}
+.part-input{padding-top:13px;border-top:1px solid var(--line)}
+.part-input textarea{margin-top:8px}
+code{font-size:12px}
+.primary{display:flex;width:100%;padding:9px 13px;margin-top:16px;border:1px solid var(--green);background:var(--green);color:var(--bright)}
+.primary span{color:var(--accent);font-size:19px}
+.light:hover,.outline:hover,.sheet-button:hover,.cutbutton:hover{background:#e9efdf}
+.primary:hover{background:#345344}
+.form-status{min-height:18px;margin-top:8px;font-size:12px;color:var(--muted)}
+.form-status.bad{color:#862f21;font-weight:630}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.stat{padding:11px 17px;border-right:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat-label{color:var(--muted);letter-spacing:.06em}
+.stat strong{font:600 clamp(24px,3.4vw,37px)/1.1 Georgia,serif;display:block;font-variant-numeric:tabular-nums;letter-spacing:-.045em;margin-top:2px}
+#notice{margin:10px 15px 0;padding:9px 12px;border-radius:6px;border:1px solid #c89371;background:#fff0e0;color:#713528;overflow-wrap:anywhere}
+#sheet-nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 14px 8px}
+.sheet-button,.outline,.cutbutton{border:1px solid #9aaa9b;background:var(--card);padding:5px 10px;line-height:1.2}
+.sheet-button{min-height:38px}
+.sheet-button[aria-current=true],.cutbutton[aria-pressed=true]{background:#dcead9;border-color:#54735c}
+.diagram{padding:6px 13px 0;background:#fdfbf6}
+.diagram svg{display:block;width:100%;height:auto;max-height:58vh}
+.diagram .empty{padding:40px 13px;background:#f3f0e8;text-align:center;border:1px dashed #9a9f90;border-radius:7px}
+.mapmeta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 17px 12px;color:var(--muted);font-size:12px}
+.key{border-radius:0;background:#59665c;border:1px solid #4a584e;margin-left:4px;vertical-align:1px}
+.key.scrap{background:repeating-linear-gradient(135deg,#f7f5e9 0 2px,#819080 2px 3px)}
+.inspector{padding:12px 15px;border-top:1px solid var(--line)}
+.inspector-head{display:flex;align-items:start;justify-content:space-between;gap:9px;margin-bottom:8px}
+.inspector-head p{margin-top:4px}
+.cutlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px;list-style:none;margin:4px -4px 8px;padding:4px;max-height:224px;overflow:auto}
+.cutlist.short{max-height:none}
+.cutbutton{justify-content:flex-start;width:100%;text-align:left;font-size:12px;min-height:41px}
+.cutbutton b{font:700 11px ui-monospace,Consolas,monospace;background:#e9eadf;padding:5px;border-radius:3px}
+.cutbutton small{display:block;color:var(--muted);margin-top:2px}
+details{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+summary{font-weight:680;padding:3px 0}
+#part-legend{display:flex;flex-wrap:wrap;gap:5px 13px;margin:8px 0;padding:0;list-style:none;font-size:12px}
+.exports{display:flex;flex-wrap:wrap;gap:7px;border-top:1px solid var(--line);padding:12px 15px}
+.exports button{font-size:13px}
+.bottom{font-size:12px;color:var(--muted);padding:18px 0 24px}
+@media(max-width:850px){.wrap{width:calc(100% - 34px)}.layout{grid-template-columns:minmax(225px,255px) minmax(0,1fr);gap:11px}.panelhead{padding-inline:14px}form{padding-inline:14px}.stat{padding-inline:10px}}
+@media(max-width:660px){.headrow{height:58px}.topdetail{font-size:11px}.divider{margin:0 3px}.hero{display:block;padding-top:22px}.intro{margin-top:13px}.layout{grid-template-columns:minmax(0,1fr)}.fields{gap:7px 13px}.stat{padding-inline:11px}.diagram svg{max-height:none}}
+.jump{display:none;color:#285641;font-weight:680;font-size:13px}
+@media(max-width:660px){.jump:not([hidden]){display:inline-flex;min-height:32px;align-items:center}}
+@media(max-width:425px){.topdetail{white-space:nowrap;text-align:right}.top-extra{display:none}}
+@media(max-width:370px){.wrap{width:calc(100% - 24px)}.stat{padding-inline:7px}.stat-label{font-size:10px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap headrow"><div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#e8bc74"/><path d="M8 9h20v18H8zM20 9v18M8 18h12" fill="none" stroke="#1d322b" stroke-width="2"/><path d="M23 24h2m-2-3h2" stroke="#1d322b" stroke-width="1.2"/></svg><strong>Cutgrove</strong></div><span class="topdetail"><i></i> Offline<span class="top-extra"> planning bench <span class="divider">/</span> Millimetres</span></span></div></header>
+<main class="wrap">
+<section class="hero">
+ <div><p class="eyebrow"><span>01</span> MATERIAL LAYOUT</p><h1>Plan the sheet.<br>Know the cut.</h1></div>
+ <div class="intro"><p>Turn a parts list into a cut diagram and an ordered plan for a straight-cut saw.</p><button type="button" id="demo" class="light">Load workshop demo <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+</section>
+<div class="layout">
+<section class="card inputs" aria-labelledby="build-title">
+ <header class="panelhead"><p class="eyebrow"><span>01</span> INPUTS</p><h2 id="build-title">Build your cut list</h2></header>
+ <form id="setup" novalidate>
+  <fieldset><legend>Sheet stock</legend>
+  <div class="fields">
+   <label>Width <span>mm</span><input id="width" inputmode="decimal" value="1200"></label>
+   <label>Height <span>mm</span><input id="height" inputmode="decimal" value="600"></label>
+   <label>Blade kerf <span>mm</span><input id="kerf" inputmode="decimal" value="3.2"></label>
+   <label>Edge margin <span>mm</span><input id="margin" inputmode="decimal" value="8"></label>
+  </div><p class="small">Kerf is the width of material removed by the blade. Margin reserves space on all four edges.</p>
+  </fieldset>
+  <div class="part-input">
+  <label for="parts">Parts list</label>
+  <p id="parts-help" class="small">One row per part type: name, width, height, quantity, rotate or fixed. Commas or tabs accepted.</p>
+  <textarea id="parts" rows="7" spellcheck="false" aria-describedby="parts-help"></textarea>
+  <p class="small example"><code>Side, 340, 290, 2, fixed</code><br><b>Fixed</b> keeps the entered width and height.</p>
+  </div>
+  <button class="primary" type="submit">Plan cuts <span aria-hidden="true">→</span></button>
+  <p id="form-status" role="status" class="form-status"></p>
+  <a class="jump" id="jump" href="#layout-title" hidden>View sheet layout ↓</a>
+ </form>
+</section>
+<section class="card result" aria-labelledby="layout-title">
+ <header class="panelhead resulthead"><div><p class="eyebrow"><span>02</span> CUT MAP</p><h2 id="layout-title">Sheet layout</h2></div><span id="plan-chip" class="pill">WORKSHOP DEMO</span></header>
+ <div id="summary" class="stats" aria-label="Plan summary"></div>
+ <p id="notice" hidden></p>
+ <nav id="sheet-nav" aria-label="Sheet selection"></nav>
+ <div id="diagram" class="diagram"></div>
+ <div id="map-meta" class="mapmeta"></div>
+ <div class="inspector">
+  <div class="inspector-head"><div><h3>Cut sequence</h3><p id="sequence-note" class="small"></p></div><button type="button" class="outline" id="reset-cut" hidden>Clear highlight</button></div>
+  <div id="cuts"></div>
+  <details id="part-detail"><summary>Parts on this sheet</summary><ul id="part-legend"></ul></details>
+ </div>
+ <footer id="exports" class="exports"><button type="button" class="outline" id="save-svg">Sheet SVG <span aria-hidden="true">↓</span></button><button type="button" class="outline" id="save-cuts">Cut sequence CSV <span aria-hidden="true">↓</span></button><button type="button" class="outline" id="save-parts">Part list CSV <span aria-hidden="true">↓</span></button></footer>
+</section>
+</div>
+<footer class="bottom"><strong>Measure against your stock before cutting.</strong> Plans use full straight cuts through each section. Machine clearance, stock defects, clamping and safe operation are not modeled. Layouts are heuristic, not guaranteed optimal.</footer>
+</main>
+<script>function ticks(value) {
+  const m = /^(\d{1,5})(?:\.(\d{1,2}))?$/.exec(String(value).trim());
+  if (!m) throw Error('Use a decimal in millimetres with up to two decimal places.');
+  return Number(m[1]) * 100 + Number((m[2] || '').padEnd(2,'0'));
+}
+function mm(v) {
+  if (!Number.isInteger(v)) throw Error('Nonintegral plan coordinate');
+  return (v / 100).toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1');
+}
+// This deliberate input format is predictable when pasted from a text file.
+function parseParts(raw) {
+  if (typeof raw !== 'string' || raw.length > 16000) throw Error('The part list is too large.');
+  const out = [];
+  const names = new Set();
+  let total = 0;
+  for (const [line, row] of raw.replace(/^\uFEFF/,'').split(/\r?\n/).entries()){
+    if (!row.trim()) continue;
+    const cols = row.split(/[\t,]/).map(s => s.trim());
+    if (/^part$/i.test(cols[0]) && cols.length === 5 && /^(width|width mm)$/i.test(cols[1]) && /^height/i.test(cols[2])) continue;
+    const [label,w,h,qty,grain] = cols;
+    try {
+      if (cols.length !== 5 || !label || label.length > 48 || /[\x00-\x1f\x7f]/u.test(label)) throw Error('Use part, width, height, quantity, rotate or fixed.');
+      if (!/^[1-9]\d{0,2}$/.test(qty)) throw Error('Quantity must be a positive whole number.');
+      if (!/^(rotate|fixed)$/i.test(grain)) throw Error('Last column must be rotate or fixed.');
+      const width = ticks(w), height = ticks(h);
+      if (width < 100 || height < 100) throw Error('Part sides must be at least 1 mm.');
+      if (names.has(label.toLowerCase())) throw Error('Use a unique part name, then set its quantity.');
+      total += Number(qty);
+      if (total > 150) throw Error('Plan at most 150 pieces at a time.');
+      names.add(label.toLowerCase());
+      out.push({label,width,height,count:Number(qty),rotate:grain.toLowerCase()==='rotate', color:(out.length%7)});
+    } catch (e) { throw Error('Line ' + (line + 1) + ': ' + e.message); }
+  }
+  if (!out.length) throw Error('Add at least one part.');
+  return out;
+}
+function settings(w,h,k,m) {
+  const width=ticks(w), height=ticks(h), kerf=ticks(k), margin=ticks(m);
+  if(width<100 || width>2000000 || height<100 || height>2000000) throw Error('Sheet sides must be between 1 and 20,000 mm.');
+  if (kerf>5000) throw Error('Use a kerf of 0 to 50 mm.');
+  if (width-2*margin<100 || height-2*margin<100) throw Error('The edge margins leave less than 1 mm in the usable frame.');
+  return {width,height,kerf,margin,uw:width-2*margin,uh:height-2*margin};
+}
+const rect=(x,y,w,h)=>({x,y,w,h});
+const area=r=>r.w*r.h;
+const fitsSide=(part,board,kerf)=>part===board || part+kerf<=board;
+const orientations=p => [[p.width,p.height,false],...(p.rotate&&p.width!==p.height?[[p.height,p.width,true]]:[])];
+function blanks(section,k,w,h,axis){
+  const {x,y}=section;
+  let right=section.w-w, bottom=section.h-h;
+  if (axis==='x') return [rect(x+w+k,y,right-k,section.h),rect(x,y+h+k,w,bottom-k)].filter(z=>z.w>0&&z.h>0);
+  return [rect(x,y+h+k,section.w,bottom-k),rect(x+w+k,y,right-k,h)].filter(z=>z.w>0&&z.h>0);
+}
+function choose(boards,p,k,metric){
+  let best=null;
+  for(const [si,board] of boards.entries()) for(const node of board.open) {
+    const r=node.r;
+    for(const [w,h,rotated] of orientations(p)){
+      if(!fitsSide(w,r.w,k)||!fitsSide(h,r.h,k)) continue;
+      for(const axis of ['x','y']){
+        const dr=blanks(r,k,w,h,axis);
+        const largest=Math.max(0,...dr.map(area));
+        const short=Math.max(0,...dr.map(v=>Math.min(v.w,v.h)));
+        const waste=area(r)-w*h;
+        const score=metric===0?[waste,-largest,-short,si]:metric===1?[Math.min(r.w-w,r.h-h),waste,-largest,si]:[-short,waste,-largest,si];
+        if(!best || cmp(score,best.score)<0) best={node,board,w,h,rotated,axis,score};
+      }
+    }
+  }
+  return best;
+}
+function cmp(a,b){
+  for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return a[i]-b[i];
+  return 0;
+}
+function split(node,axis,at,k,board){
+  const {r}=node, length=axis==='x'?r.w:r.h;
+  if(at===length) return node;
+  const rest=length-at-k;
+  if(rest<0) throw Error('Cut would overrun section.');
+  const a={r:axis==='x'?rect(r.x,r.y,at,r.h):rect(r.x,r.y,r.w,at)};
+  const b=rest ? {r:axis==='x'?rect(r.x+at+k,r.y,rest,r.h):rect(r.x,r.y+at+k,r.w,rest)}:null;
+  Object.assign(node,{axis,at,a,b});
+  if(b) board.open.push(b);
+  return a;
+}
+function pack(stock,parts,sort,metric){
+  const ordered=[...parts].sort((a,b)=>cmp(sort(a),sort(b)));
+  const boards=[], unplaced=[];
+  for(const p of ordered){
+    let c=choose(boards,p,stock.kerf,metric);
+    if(!c){
+      const root={r:rect(stock.margin,stock.margin,stock.uw,stock.uh)};
+      const board={root,open:[root],placed:[]};
+      c=choose([board],p,stock.kerf,metric);
+      if(!c){unplaced.push(p);continue;}
+      boards.push(board);
+    }
+    c.board.open.splice(c.board.open.indexOf(c.node),1);
+    const first=split(c.node,c.axis,c.axis==='x'?c.w:c.h,stock.kerf,c.board);
+    const last=split(first,c.axis==='x'?'y':'x',c.axis==='x'?c.h:c.w,stock.kerf,c.board);
+    const placement={...last.r,...p,rotated:c.rotated};
+    last.part=placement;
+    c.board.placed.push(placement);
+  }
+  return {boards,unplaced};
+}
+function flatten(node,id,sheet){
+  if (!node) return;
+  if(!node.axis){
+    if(node.part) node.part.section=id;
+    else sheet.scrap.push({...node.r,id});
+    return;
+  }
+  sheet.cuts.push({step:sheet.cuts.length+1,section:id,axis:node.axis,offset:node.at,rect:node.r,first:id+'A',second:node.b?id+'B':null});
+  flatten(node.a,id+'A',sheet);flatten(node.b,id+'B',sheet);
+}
+function solve(stock,groups){
+  const parts = groups.flatMap(p=>Array.from({length:p.count},(_,i)=>({...p,i:i+1,uid:p.label+' #'+(i+1)})));
+  if(parts.length>150) throw Error('At most 150 pieces can be planned.');
+  const sorts=[
+    p=>[-p.width*p.height,-Math.max(p.width,p.height)],
+    p=>[-Math.max(p.width,p.height),-Math.min(p.width,p.height)],
+    p=>[-p.height,-p.width],
+    p=>[-p.width,-p.height]
+  ];
+  let best;
+  for(const sort of sorts) for(const metric of [0,1,2]){
+    const trial=pack(stock,parts,sort,metric);
+    const balance=trial.boards.reduce((sum,b)=>sum + (b.placed.reduce((s,p)=>s+area(p),0)/(stock.uw*stock.uh))**2,0);
+    const largest=trial.boards.reduce((max,b)=>b.open.reduce((l,n)=>Math.max(l,area(n.r)),max),0);
+    const score=[trial.unplaced.length,trial.boards.length,-balance,-largest];
+    if(!best || cmp(score,best.score)<0) best={...trial, score};
+  }
+  const sheets=best.boards.map((b,i)=>{
+    const sheet={number:i+1,parts:b.placed,cuts:[],scrap:[]};
+    flatten(b.root,'S'+(i+1),sheet);
+    sheet.area=b.placed.reduce((sum,p)=>sum+area(p),0);
+    return sheet;
+  });
+  const partArea=sheets.reduce((a,s)=>a+s.area,0);
+  return {stock,sheets,unplaced:best.unplaced,total:parts.length,placed:parts.length-best.unplaced.length,fill:sheets.length?partArea/(sheets.length*stock.uw*stock.uh):0};
+}
+function csvField(value){
+  let s=String(value??'');
+  if (/^[ \t]*[=+\-@]/.test(s)) s="'"+s;
+  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+const csv=rows=>rows.map(r=>r.map(csvField).join(',')).join('\r\n')+'\r\n';
+function cutsCsv(plan){
+  return csv([['sheet','step','section','cut_axis','offset_mm','section_width_mm','section_height_mm','keep_left_or_top','right_or_bottom','kerf_mm'], ...plan.sheets.flatMap(s=>s.cuts.map(c=>[s.number,c.step,c.section,c.axis==='x'?'vertical (from left edge)':'horizontal (from top edge)',mm(c.offset),mm(c.rect.w),mm(c.rect.h),c.first,c.second,mm(plan.stock.kerf)]))]);
+}
+function partsCsv(plan){
+  return csv([['sheet','part','piece','section','x_mm','y_mm','width_mm','height_mm','rotated','status'],...plan.sheets.flatMap(s=>s.parts.map(p=>[s.number,p.label,p.i,p.section,mm(p.x),mm(p.y),mm(p.w),mm(p.h),p.rotated?'yes':'no','placed'])),...plan.unplaced.map(p=>['',p.label,p.i,'','','',mm(p.width),mm(p.height),'','does not fit'])]);
+}
+
+'use strict';
+const byId=id=>document.getElementById(id);
+const palette=['#edc180','#abcbb4','#ebb6a1','#a8c6d2','#ccbdde','#e8d893','#b9c79c'];
+const demoRows='Side panel, 510, 280, 2, fixed\nShelf, 474, 275, 3, rotate\nBase, 520, 270, 1, rotate\nBack rail, 474, 85, 2, fixed\nToe kick, 480, 95, 1, fixed\nDividers, 267, 235, 2, rotate';
+let current=null, sheetIndex=0, picked=0, dirty=false;
+function escapeText(s){return String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[a]));}
+const safeId=(k,i)=>k+String(i);
+const value=k=>byId(k).value;
+const compactMap=matchMedia('(max-width: 660px)');
+const button=(id,cls,text)=>{
+  const v=document.createElement('button');v.type='button';v.id=id;v.className=cls;v.textContent=text;return v;
+};
+function say(s,bad=false){
+  byId('form-status').textContent=s;
+  byId('form-status').classList.toggle('bad',bad);
+}
+function measurement(p){return mm(p.w)+' × '+mm(p.h)+' mm';}
+function direction(c){return c.axis==='x'?'Vertical':'Horizontal';}
+function mmxy(stock){return mm(stock.width)+' × '+mm(stock.height)+' mm';}
+function makeSvg(plan,sheet,step=null,compact=false){
+  const st=plan.stock;
+  const largest=Math.max(st.width,st.height);
+  const m=Math.max(2,Math.round(largest*.04));
+  const f=Math.max(2,Math.round(largest*(compact ? .031 : .018)));
+  const rulerFont=Math.max(2,Math.round(largest*.018));
+  const mX=m*2,mY=m*2;
+  const xW=st.width+mX*2, yH=st.height+mY*2;
+  const sector=(r,attrs)=>'<rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" '+attrs+'/>';
+  const line=(x1,y1,x2,y2,attrs)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+attrs+'/>';
+  const text=(x,y,s,attrs='')=>'<text x="'+x+'" y="'+y+'" '+attrs+'>'+escapeText(s)+'</text>';
+  const dark='#21372c', thin=Math.max(1,m*.04), thick=Math.max(1,m*.10);
+  const size=mmxy(st);
+  let a='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="map-title" width="'+mm(xW)+'mm" height="'+mm(yH)+'mm" viewBox="'+[-mX,-mY,xW,yH].join(' ')+'"><title id="map-title">Sheet '+sheet.number+', '+size+', '+sheet.parts.length+' parts</title>';
+  a+='<defs><pattern id="ref-grid" width="'+m+'" height="'+m+'" patternUnits="userSpaceOnUse">'+line(0,0,m,0,'stroke="#cfd4c8" stroke-width="'+thin+'"')+line(0,0,0,m,'stroke="#cfd4c8" stroke-width="'+thin+'"')+'</pattern><pattern id="waste-grid" width="'+Math.max(2,Math.round(m/3))+'" height="'+Math.max(2,Math.round(m/3))+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'+line(0,0,0,m,'stroke="#a6afa1" stroke-width="'+thin+'"')+'</pattern></defs>';
+  a+=sector(rect(-mX,-mY,xW,yH),'fill="#edeede" rx="'+m/4+'"')+sector(rect(-mX,-mY,xW,yH),'fill="url(#ref-grid)" rx="'+m/4+'"');
+  a+=sector(rect(0,0,st.width,st.height),'fill="#59665c" stroke="'+dark+'" stroke-width="'+thin+'"');
+  const frame=rect(st.margin,st.margin,st.uw,st.uh);
+  a+=sector(frame,'fill="#f7f5e9"');
+  for(const s of sheet.scrap) a+=sector(s,'fill="url(#waste-grid)"');
+  for(const p of sheet.parts){
+    const px=Math.min(f*.65,p.w*.07), py=Math.min(f*.65,p.h*.13);
+    const pf=Math.min(f,(p.w-2*px)/Math.max(1,p.label.length)*1.62,(p.h-2*py)*.47);
+    const content=(p.rotated?'↻ ':'')+p.label;
+    a+='<g>'+sector(p,'fill="'+palette[p.color]+'" stroke="'+dark+'" stroke-width="'+thin+'"')+'<title>'+escapeText(p.uid+', '+measurement(p)+(p.rotated?', rotated':'')+', section '+p.section)+'</title>';
+    if(pf>=f*.55){
+      a+=text(p.x+px,p.y+py+pf,content,'fill="'+dark+'" font-family="system-ui, sans-serif" font-weight="720" font-size="'+pf+'"');
+      if(p.h>=py+pf*2.4 && p.w>=f*5) a+=text(p.x+px,p.y+py+pf*2.10,mm(p.w)+' × '+mm(p.h),'fill="'+dark+'" font-family="ui-monospace, monospace" font-size="'+(pf*.79)+'"');
+    }
+    a+='</g>';
+  }
+  if(step){
+    const c=step,r=c.rect, border='#6b2810';
+    a+=sector(r,'fill="none" stroke="'+border+'" stroke-width="'+thick+'" stroke-dasharray="'+f/2+' '+f/3+'"');
+    if(c.axis==='x') a+=sector(rect(r.x+c.offset,r.y,Math.max(thick,st.kerf),r.h),'fill="'+border+'"');
+    else a+=sector(rect(r.x,r.y+c.offset,r.w,Math.max(thick,st.kerf)),'fill="'+border+'"');
+  }
+  const ruler='stroke="'+dark+'" stroke-width="'+thin+'"';
+  a+=line(0,-m/2,st.width,-m/2,ruler);
+  a+=line(0,-m*.68,0,-m*.32,ruler)+line(st.width,-m*.68,st.width,-m*.32,ruler);
+  a+=text(st.width/2,-m*.76,mm(st.width)+' mm','text-anchor="middle" fill="'+dark+'" font-size="'+rulerFont+'" font-family="ui-monospace, monospace"');
+  if(st.height>=f*5){
+    a+=line(-m/2,0,-m/2,st.height,ruler)+line(-m*.67,0,-m*.33,0,ruler)+line(-m*.67,st.height,-m*.33,st.height,ruler);
+    a+=text(-m*.75,st.height/2,mm(st.height)+' mm','text-anchor="middle" fill="'+dark+'" font-size="'+rulerFont+'" font-family="ui-monospace, monospace" transform="rotate(-90 '+(-m*.75)+' '+(st.height/2)+')"');
+  }
+  a+='</svg>';
+  return a;
+}
+function showSheet(keepFocus=''){
+  const plan=current,sheet=plan.sheets[sheetIndex];
+  const nav=byId('sheet-nav'), map=byId('diagram'), cuts=byId('cuts'), legend=byId('part-legend');
+  nav.replaceChildren();cuts.replaceChildren();legend.replaceChildren();
+  byId('part-detail').hidden=!sheet;
+  byId('save-svg').disabled=!sheet || dirty;byId('save-cuts').disabled=!plan.sheets.length || dirty;byId('save-parts').disabled=dirty;
+  byId('reset-cut').hidden=!picked;
+  if(!sheet){
+    map.innerHTML='<p class="empty">No parts fit the usable sheet.</p>';
+    byId('map-meta').textContent='';
+    byId('sequence-note').textContent='Adjust the sheet dimensions or part list to start.';
+    return;
+  }
+  for(const [i,partSheet] of plan.sheets.entries()){
+    const b=button(safeId('sheet-',i),'sheet-button','Sheet '+partSheet.number);
+    b.setAttribute('aria-current',String(i===sheetIndex));
+    b.addEventListener('click',()=>{sheetIndex=i;picked=0;showSheet(b.id);});
+    nav.append(b);
+  }
+  const active=sheet.cuts.find(c=>c.step===picked);
+  map.innerHTML=makeSvg(plan,sheet,active,compactMap.matches);
+  const st=plan.stock;
+  byId('map-meta').innerHTML='<span>Usable frame: <b>'+mm(st.uw)+' × '+mm(st.uh)+' mm</b> · Kerf '+mm(st.kerf)+' mm</span><span><i class="key"></i> Margin <i class="key scrap"></i> Offcut</span>';
+  byId('sequence-note').textContent=active
+    ? 'Step '+active.step+': start with section '+active.section+' ('+measurement(active.rect)+'). '+direction(active)+' at '+mm(active.offset)+' mm from its '+(active.axis==='x'?'left':'top')+' edge. '+(active.second?'Sections '+active.first+' and '+active.second+' remain.':'Only section '+active.first+' remains.')
+    : sheet.cuts.length
+      ? sheet.cuts.length+' straight cuts. Section '+sheet.cuts[0].section+' starts at the usable frame; edge trim is not included. Select a cut to see its position.'
+      : 'This part fills the usable frame. No cuts within it are needed.';
+  const ul=document.createElement('ol');ul.className=sheet.cuts.length<=12?'cutlist short':'cutlist';
+  for(const c of sheet.cuts){
+    const li=document.createElement('li'), b=button(safeId('cut-',c.step),'cutbutton','');
+    b.setAttribute('aria-pressed',String(picked===c.step));
+    b.innerHTML='<b>'+String(c.step).padStart(2,'0')+'</b><span>'+direction(c)+' · '+mm(c.offset)+' mm<small>'+escapeText(c.section)+'</small></span>';
+    b.addEventListener('click',()=>{picked=picked===c.step?0:c.step;showSheet(b.id);});
+    li.append(b);ul.append(li);
+  }
+  if(sheet.cuts.length) cuts.append(ul);
+  for(const p of sheet.parts){
+    const li=document.createElement('li');li.textContent=p.uid+' · '+measurement(p)+(p.rotated?' · rotated':'')+' · '+p.section;legend.append(li);
+  }
+  if(keepFocus) byId(keepFocus)?.focus({preventScroll:true});
+}
+function updatePlan(isDemo){
+  try{
+    const stock=settings(value('width'),value('height'),value('kerf'),value('margin'));
+    const data=parseParts(value('parts'));
+    const next=solve(stock,data);
+    current=next;dirty=false;sheetIndex=0;picked=0;
+    const stats=[['Sheets',next.sheets.length],['Parts placed',next.placed+' / '+next.total],['Usable area used',(next.fill*100).toFixed(1)+'%']];
+    byId('summary').innerHTML=stats.map(([n,v])=>'<div class="stat"><div class="stat-label">'+n+'</div><strong>'+v+'</strong></div>').join('');
+    const notice=byId('notice');const bad=next.unplaced;
+    notice.hidden=!bad.length;
+    if(bad.length){
+      const sums=new Map();
+      for(const p of bad) sums.set(p.label,(sums.get(p.label)||0)+1);
+      notice.textContent=bad.length+' '+(bad.length===1?'piece does':'pieces do')+' not fit at the allowed orientation and kerf: '+[...sums].map(([n,v])=>n+' ×'+v).join(', ')+'.';
+    }else notice.textContent='';
+    byId('plan-chip').textContent=isDemo?'WORKSHOP DEMO':'CURRENT PLAN';
+    byId('jump').hidden=isDemo;
+    showSheet();
+    if(!isDemo) say('Planned '+next.placed+' of '+next.total+' pieces on '+next.sheets.length+' '+(next.sheets.length===1?'sheet.':'sheets.'));
+  }catch(e){say(e.message,true);}
+}
+function demo(){
+  byId('width').value='1200';byId('height').value='600';
+  byId('kerf').value='3.2';byId('margin').value='8';
+  byId('parts').value=demoRows;
+  say('');updatePlan(true);
+}
+function download(name,data,type){
+  const url=URL.createObjectURL(new Blob([data],{type}));
+  const el=document.createElement('a');el.href=url;el.download=name;el.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2500);
+}
+compactMap.addEventListener('change',()=>{
+  const sheet=current?.sheets[sheetIndex];
+  if(sheet)byId('diagram').innerHTML=makeSvg(current,sheet,sheet.cuts.find(c=>c.step===picked),compactMap.matches);
+});
+byId('demo').addEventListener('click',demo);
+byId('setup').addEventListener('submit',e=>{e.preventDefault();updatePlan(false);});
+byId('setup').addEventListener('input',()=>{
+  dirty=true;byId('plan-chip').textContent='PREVIOUS PLAN';byId('jump').hidden=true;
+  for(const x of ['save-svg','save-cuts','save-parts']) byId(x).disabled=true;
+  say('Inputs changed. Choose Plan cuts to refresh the map.');
+});
+byId('reset-cut').addEventListener('click',()=>{const was=picked;picked=0;showSheet(safeId('cut-',was));});
+byId('save-svg').addEventListener('click',()=>{
+  const sheet=current?.sheets[sheetIndex];if(dirty||!sheet)return;
+  download('cutgrove-sheet-'+sheet.number+'.svg',makeSvg(current,sheet),'image/svg+xml');
+});
+byId('save-cuts').addEventListener('click',()=>{if(!dirty&&current)download('cutgrove-sequence.csv',cutsCsv(current),'text/csv;charset=utf-8');});
+byId('save-parts').addEventListener('click',()=>{if(!dirty&&current)download('cutgrove-parts.csv',partsCsv(current),'text/csv;charset=utf-8');});
+demo();</script>
+</body>
+</html>
